@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>إدارة الورشة والقطع</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-dark: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 { margin: 0; font-size: 17px; font-weight: 700; }
+    .sub-status { font-size: 11px; color: var(--success); }
+
+    .container { padding: 14px; max-width: 760px; margin: auto; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    @media (max-width: 520px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+
+    input, select, button {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    button {
+      background: var(--primary);
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 0;
+    }
+
+    button:active { opacity: 0.85; }
+    .btn-success { background: var(--success); color: #052e16; }
+    .btn-warning { background: var(--warning); color: #1c1917; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 7px 10px; font-size: 12px; width: auto; }
+
+    .stat-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 14px; font-weight: 700; margin-top: 4px; }
+    .iqd { color: #38bdf8; }
+    .usd { color: #34d399; }
+
+    .item-row {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .item-title { font-weight: 700; font-size: 14px; }
+    .item-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      margin-left: 6px;
+    }
+
+    .nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px;
+      z-index: 30;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      margin: 0;
+    }
+
+    .nav-btn.active { color: var(--primary); font-weight: 700; }
+
+    .tab-page { display: none; }
+    .tab-page.active { display: block; }
+
+    #auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #052e16;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      z-index: 50;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- شاشة تسجيل الدخول -->
+  <div id="auth-screen">
+    <div class="card" style="width: 100%; max-width: 400px;">
+      <h2>تسجيل الدخول للورشة</h2>
+      <label>البريد الإلكتروني</label>
+      <input type="email" id="login-email" placeholder="user@shop.com" />
+      <label>كلمة المرور</label>
+      <input type="password" id="login-password" placeholder="••••••••" />
+      <button id="login-btn">دخول</button>
+      <p id="auth-error" style="color: var(--danger); font-size: 12px; margin-top: 8px;"></p>
+    </div>
+  </div>
+
+  <!-- التطبيق الرئيسي -->
+  <div id="app-screen" style="display: none;">
+    <header>
+      <div>
+        <h1>ورشة الصيانة والقطع</h1>
+        <div class="sub-status" id="sync-status">متصل ومزامن لحظياً</div>
+      </div>
+      <button class="btn-sm btn-danger" id="logout-btn">خروج</button>
+    </header>
+
+    <div class="container">
+
+      <!-- 1. الرئيسية والملخص -->
+      <div id="tab-home" class="tab-page active">
+        <div class="card">
+          <h2>ملخص اليوم (مبيعات + صيانة)</h2>
+          <div class="grid-2">
+            <div class="stat-box">
+              <div class="stat-label">إجمالي الدخل اليوم (IQD)</div>
+              <div class="stat-val iqd" id="today-income-iqd">0 IQD</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">إجمالي الدخل اليوم (USD)</div>
+              <div class="stat-val usd" id="today-income-usd">0.00 $</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">أرباح اليوم التقديرية (IQD)</div>
+              <div class="stat-val iqd" id="today-profit-iqd">0 IQD</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">أرباح اليوم التقديرية (USD)</div>
+              <div class="stat-val usd" id="today-profit-usd">0.00 $</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>سجل العمليات الأخيرة</h2>
+          <div id="recent-operations"></div>
+        </div>
+      </div>
+
+      <!-- 2. بيع قطعة -->
+      <div id="tab-sale" class="tab-page">
+        <div class="card">
+          <h2>بيع قطعة من المخزون</h2>
+          <label>اختر القطعة</label>
+          <select id="sale-part-select"></select>
+
+          <div class="grid-2">
+            <div>
+              <label>الكمية</label>
+              <input type="number" id="sale-qty" min="1" value="1" />
+            </div>
+            <div>
+              <label>العملة</label>
+              <select id="sale-currency">
+                <option value="IQD">دينار عراقي (IQD)</option>
+                <option value="USD">دولار أمريكي (USD)</option>
+              </select>
+            </div>
+          </div>
+
+          <label>سعر بيع الوحدة (يمكن تعديله عند البيع)</label>
+          <input type="number" id="sale-unit-price" step="any" placeholder="0" />
+
+          <div class="stat-box" style="margin-bottom: 12px;">
+            <div class="stat-label">الإجمالي المطلوب</div>
+            <div class="stat-val" id="sale-total-preview">0</div>
+          </div>
+
+          <button class="btn-success" id="confirm-sale-btn">تأكيد عملية البيع</button>
+        </div>
+      </div>
+
+      <!-- 3. صيانة (أجر الصيانة + سعر القطعة) -->
+      <div id="tab-repair" class="tab-page">
+        <div class="card">
+          <h2>تسجيل عملية صيانة</h2>
+          <label>العملة</label>
+          <select id="repair-currency">
+            <option value="IQD">دينار عراقي (IQD)</option>
+            <option value="USD">دولار أمريكي (USD)</option>
+          </select>
+
+          <div class="grid-2">
+            <div>
+              <label>أجر الصيانة</label>
+              <input type="number" id="repair-labor" step="any" value="0" placeholder="0" />
+            </div>
+            <div>
+              <label>القطعة المستخدمة (اختياري)</label>
+              <select id="repair-part-select">
+                <option value="">بدون قطعة من المخزون</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label>عدد القطع المستخدمة</label>
+              <input type="number" id="repair-part-qty" min="0" value="0" />
+            </div>
+            <div>
+              <label>سعر القطعة للزبون (للوحدة)</label>
+              <input type="number" id="repair-part-price" step="any" value="0" />
+            </div>
+          </div>
+
+          <div class="stat-box" style="margin-bottom: 12px;">
+            <div class="stat-label">إجمالي الصيانة (أجر + القطعة)</div>
+            <div class="stat-val" id="repair-total-preview">0</div>
+          </div>
+
+          <button class="btn-warning" id="confirm-repair-btn">حفظ عملية الصيانة</button>
+        </div>
+      </div>
+
+      <!-- 4. المخزون والمشتريات -->
+      <div id="tab-stock" class="tab-page">
+        <div class="card">
+          <h2>إضافة قطعة جديدة أو توريد مشتريات</h2>
+          <label>اسم القطعة</label>
+          <input type="text" id="part-name" placeholder="مثال: فلتر زيت / حساس حرارة..." />
+
+          <div class="grid-2">
+            <div>
+              <label>الكمية المضافة</label>
+              <input type="number" id="part-qty" min="1" value="1" />
+            </div>
+            <div>
+              <label>عملة الأسعار</label>
+              <select id="part-currency">
+                <option value="IQD">دينار عراقي (IQD)</option>
+                <option value="USD">دولار أمريكي (USD)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label>سعر الشراء (التكلفة)</label>
+              <input type="number" id="part-buy-price" step="any" placeholder="0" />
+            </div>
+            <div>
+              <label>سعر البيع</label>
+              <input type="number" id="part-sell-price" step="any" placeholder="0" />
+            </div>
+          </div>
+
+          <button id="save-part-btn">إضافة / تحديث المخزون</button>
+        </div>
+
+        <div class="card">
+          <h2>قائمة القطع والأسعار (شراء / بيع)</h2>
+          <input type="text" id="search-parts" placeholder="ابحث عن اسم قطعة..." />
+          <div id="parts-list"></div>
+        </div>
+      </div>
+
+      <!-- 5. الإعدادات وسعر الصرف -->
+      <div id="tab-settings" class="tab-page">
+        <div class="card">
+          <h2>إعدادات العملة وسعر الصرف</h2>
+          <label>سعر صرف 1 دولار مقابل الدينار العراقي (IQD)</label>
+          <input type="number" id="exchange-rate-input" step="any" value="1310" />
+          <button id="save-rate-btn">حفظ سعر الصرف</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- شريط التنقل السفلي -->
+    <nav class="nav-bar">
+      <button class="nav-btn active" data-tab="tab-home"><span>الرئيسية</span></button>
+      <button class="nav-btn" data-tab="tab-sale"><span>بيع قطعة</span></button>
+      <button class="nav-btn" data-tab="tab-repair"><span>صيانة</span></button>
+      <button class="nav-btn" data-tab="tab-stock"><span>المخزون</span></button>
+      <button class="nav-btn" data-tab="tab-settings"><span>الإعدادات</span></button>
+    </nav>
+  </div>
+
+  <!-- Firebase SDKs -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, setDoc,
+      onSnapshot, query, orderBy, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD4Pz9rI_CPtO6cryH9W5ggQGjMdJG4aYM",
+      authDomain: "the-two-brothers-996dc.firebaseapp.com",
+      databaseURL: "https://the-two-brothers-996dc-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "the-two-brothers-996dc",
+      storageBucket: "the-two-brothers-996dc.firebasestorage.app",
+      messagingSenderId: "764712618462",
+      appId: "1:764712618462:web:699178bfc9e6982ccdb54f"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let parts = [];
+    let operations = [];
+    let exchangeRate = 1310;
+
+    const toast = (msg) => {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 2400);
+    };
+
+    const fmt = (val, cur) => {
+      const num = Number(val || 0);
+      if (cur === "USD") return `${num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+      return `${Math.round(num).toLocaleString("en-US")} IQD`;
+    };
+
+    const convertAmount = (val, fromCur, toCur) => {
+      const n = Number(val || 0);
+      if (fromCur === toCur) return n;
+      if (fromCur === "USD" && toCur === "IQD") return n * exchangeRate;
+      if (fromCur === "IQD" && toCur === "USD") return n / exchangeRate;
+      return n;
+    };
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-page").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    document.getElementById("login-btn").addEventListener("click", async () => {
+      const email = document.getElementById("login-email").value.trim();
+      const pass = document.getElementById("login-password").value;
+      document.getElementById("auth-error").textContent = "";
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (e) {
+        document.getElementById("auth-error").textContent = "بيانات الدخول غير صحيحة أو الحساب غير مفعّل.";
+      }
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => signOut(auth));
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        document.getElementById("auth-screen").style.display = "none";
+        document.getElementById("app-screen").style.display = "block";
+        startRealtimeListeners();
+      } else {
+        document.getElementById("auth-screen").style.display = "flex";
+        document.getElementById("app-screen").style.display = "none";
+      }
+    });
+
+    function startRealtimeListeners() {
+      onSnapshot(doc(db, "settings", "general"), (snap) => {
+        if (snap.exists() && snap.data().exchangeRate) {
+          exchangeRate = Number(snap.data().exchangeRate);
+          document.getElementById("exchange-rate-input").value = exchangeRate;
+          renderAll();
+        }
+      });
+
+      onSnapshot(query(collection(db, "parts"), orderBy("name")), (snap) => {
+        parts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderAll();
+      });
+
+      onSnapshot(query(collection(db, "operations"), orderBy("createdAt", "desc")), (snap) => {
+        operations = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderAll();
+      });
+    }
+
+    document.getElementById("save-rate-btn").addEventListener("click", async () => {
+      const val = Number(document.getElementById("exchange-rate-input").value);
+      if (val <= 0) return toast("أدخل سعر صرف صحيح");
+      await setDoc(doc(db, "settings", "general"), { exchangeRate: val }, { merge: true });
+      toast("تم تحديث سعر الصرف");
+    });
+
+    document.getElementById("save-part-btn").addEventListener("click", async () => {
+      const name = document.getElementById("part-name").value.trim();
+      const qty = Number(document.getElementById("part-qty").value);
+      const currency = document.getElementById("part-currency").value;
+      const buyPrice = Number(document.getElementById("part-buy-price").value);
+      const sellPrice = Number(document.getElementById("part-sell-price").value);
+
+      if (!name || qty <= 0) return toast("أدخل اسم القطعة وكمية صحيحة");
+
+      const existing = parts.find(p => p.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        const newQty = Number(existing.qty || 0) + qty;
+        await updateDoc(doc(db, "parts", existing.id), {
+          qty: newQty,
+          currency,
+          buyPrice,
+          sellPrice,
+          updatedAt: serverTimestamp()
+        });
+        toast("تمت إضافة الكمية وتحديث الأسعار");
+      } else {
+        await addDoc(collection(db, "parts"), {
+          name,
+          qty,
+          currency,
+          buyPrice,
+          sellPrice,
+          createdAt: serverTimestamp()
+        });
+        toast("تمت إضافة القطعة للمخزون");
+      }
+
+      document.getElementById("part-name").value = "";
+      document.getElementById("part-qty").value = "1";
+      document.getElementById("part-buy-price").value = "";
+      document.getElementById("part-sell-price").value = "";
+    });
+
+    const updateSalePreview = () => {
+      const partId = document.getElementById("sale-part-select").value;
+      const qty = Number(document.getElementById("sale-qty").value || 0);
+      const cur = document.getElementById("sale-currency").value;
+      const unitPrice = Number(document.getElementById("sale-unit-price").value || 0);
+      const part = parts.find(p => p.id === partId);
+      const maxText = part ? ` (المتوفر: ${part.qty})` : "";
+      document.getElementById("sale-total-preview").textContent = `${fmt(qty * unitPrice, cur)}${maxText}`;
+    };
+
+    document.getElementById("sale-part-select").addEventListener("change", () => {
+      const part = parts.find(p => p.id === document.getElementById("sale-part-select").value);
+      const cur = document.getElementById("sale-currency").value;
+      if (part) {
+        document.getElementById("sale-unit-price").value = convertAmount(part.sellPrice, part.currency, cur).toFixed(cur === "USD" ? 2 : 0);
+      }
+      updateSalePreview();
+    });
+
+    document.getElementById("sale-currency").addEventListener("change", () => {
+      const part = parts.find(p => p.id === document.getElementById("sale-part-select").value);
+      const cur = document.getElementById("sale-currency").value;
+      if (part) {
+        document.getElementById("sale-unit-price").value = convertAmount(part.sellPrice, part.currency, cur).toFixed(cur === "USD" ? 2 : 0);
+      }
+      updateSalePreview();
+    });
+
+    document.getElementById("sale-qty").addEventListener("input", updateSalePreview);
+    document.getElementById("sale-unit-price").addEventListener("input", updateSalePreview);
+
+    document.getElementById("confirm-sale-btn").addEventListener("click", async () => {
+      const partId = document.getElementById("sale-part-select").value;
+      const qty = Number(document.getElementById("sale-qty").value);
+      const cur = document.getElementById("sale-currency").value;
+      const unitPrice = Number(document.getElementById("sale-unit-price").value);
+
+      const part = parts.find(p => p.id === partId);
+      if (!part) return toast("اختر قطعة أولاً");
+      if (qty <= 0 || qty > part.qty) return toast("الكمية غير متوفرة في المخزون");
+
+      const total = qty * unitPrice;
+      const buyCostInSaleCur = convertAmount(part.buyPrice, part.currency, cur) * qty;
+      const profit = total - buyCostInSaleCur;
+
+      await updateDoc(doc(db, "parts", part.id), { qty: part.qty - qty });
+      await addDoc(collection(db, "operations"), {
+        type: "sale",
+        title: `بيع: ${part.name} (${qty})`,
+        currency: cur,
+        total,
+        profit,
+        createdAt: serverTimestamp()
+      });
+
+      toast("تم تسجيل البيع وخصم المخزون");
+    });
+
+    const updateRepairPreview = () => {
+      const cur = document.getElementById("repair-currency").value;
+      const labor = Number(document.getElementById("repair-labor").value || 0);
+      const pQty = Number(document.getElementById("repair-part-qty").value || 0);
+      const pPrice = Number(document.getElementById("repair-part-price").value || 0);
+      const total = labor + (pQty * pPrice);
+      document.getElementById("repair-total-preview").textContent = fmt(total, cur);
+    };
+
+    document.getElementById("repair-part-select").addEventListener("change", () => {
+      const part = parts.find(p => p.id === document.getElementById("repair-part-select").value);
+      const cur = document.getElementById("repair-currency").value;
+      if (part) {
+        document.getElementById("repair-part-price").value = convertAmount(part.sellPrice, part.currency, cur).toFixed(cur === "USD" ? 2 : 0);
+        if (Number(document.getElementById("repair-part-qty").value) === 0) {
+          document.getElementById("repair-part-qty").value = "1";
+        }
+      }
+      updateRepairPreview();
+    });
+
+    ["repair-currency", "repair-labor", "repair-part-qty", "repair-part-price"].forEach(id => {
+      document.getElementById(id).addEventListener("input", updateRepairPreview);
+      document.getElementById(id).addEventListener("change", updateRepairPreview);
+    });
+
+    document.getElementById("confirm-repair-btn").addEventListener("click", async () => {
+      const cur = document.getElementById("repair-currency").value;
+      const labor = Number(document.getElementById("repair-labor").value || 0);
+      const partId = document.getElementById("repair-part-select").value;
+      const pQty = Number(document.getElementById("repair-part-qty").value || 0);
+      const pPrice = Number(document.getElementById("repair-part-price").value || 0);
+
+      const partsRevenue = pQty * pPrice;
+      const total = labor + partsRevenue;
+      if (total <= 0) return toast("أدخل أجر الصيانة أو سعر القطعة");
+
+      let partCostInCur = 0;
+      let labelParts = "";
+
+      if (partId && pQty > 0) {
+        const part = parts.find(p => p.id === partId);
+        if (!part || pQty > part.qty) return toast("كمية القطعة المختارة غير كافية في المخزون");
+        await updateDoc(doc(db, "parts", part.id), { qty: part.qty - pQty });
+        partCostInCur = convertAmount(part.buyPrice, part.currency, cur) * pQty;
+        labelParts = ` + ${part.name} (${pQty})`;
+      }
+
+      const profit = labor + (partsRevenue - partCostInCur);
+
+      await addDoc(collection(db, "operations"), {
+        type: "repair",
+        title: `صيانة: أجر ${fmt(labor, cur)}${labelParts}`,
+        currency: cur,
+        total,
+        profit,
+        createdAt: serverTimestamp()
+      });
+
+      document.getElementById("repair-labor").value = "0";
+      document.getElementById("repair-part-qty").value = "0";
+      document.getElementById("repair-part-price").value = "0";
+      document.getElementById("repair-part-select").value = "";
+      updateRepairPreview();
+      toast("تم حفظ عملية الصيانة");
+    });
+
+    document.getElementById("search-parts").addEventListener("input", renderPartsList);
+
+    function renderPartsList() {
+      const q = document.getElementById("search-parts").value.trim().toLowerCase();
+      const container = document.getElementById("parts-list");
+      const filtered = parts.filter(p => p.name.toLowerCase().includes(q));
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="item-meta">لا توجد قطع مطابقة.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(p => `
+        <div class="item-row">
+          <div>
+            <div class="item-title">${p.name} <span class="badge">الكمية: ${p.qty}</span></div>
+            <div class="item-meta">
+              شراء: <b>${fmt(p.buyPrice, p.currency)}</b> |
+              بيع: <b>${fmt(p.sellPrice, p.currency)}</b>
+            </div>
+          </div>
+          <button class="btn-sm btn-danger" onclick="window.deletePart('${p.id}')">حذف</button>
+        </div>
+      `).join("");
+    }
+
+    window.deletePart = async (id) => {
+      if (confirm("هل تريد حذف هذه القطعة من المخزون؟")) {
+        await deleteDoc(doc(db, "parts", id));
+        toast("تم الحذف");
+      }
+    };
+
+    function renderSelects() {
+      const saleSel = document.getElementById("sale-part-select");
+      const repairSel = document.getElementById("repair-part-select");
+      const prevSale = saleSel.value;
+      const prevRepair = repairSel.value;
+
+      saleSel.innerHTML = `<option value="">-- اختر قطعة --</option>` +
+        parts.map(p => `<option value="${p.id}">${p.name} (متوفر: ${p.qty} | بيع: ${fmt(p.sellPrice, p.currency)})</option>`).join("");
+
+      repairSel.innerHTML = `<option value="">بدون قطعة من المخزون</option>` +
+        parts.map(p => `<option value="${p.id}">${p.name} (متوفر: ${p.qty})</option>`).join("");
+
+      if (prevSale) saleSel.value = prevSale;
+      if (prevRepair) repairSel.value = prevRepair;
+    }
+
+    function renderSummaryAndOps() {
+      const now = new Date();
+      const isToday = (ts) => {
+        if (!ts || !ts.toDate) return true;
+        const d = ts.toDate();
+        return d.getFullYear() === now.getFullYear() &&
+               d.getMonth() === now.getMonth() &&
+               d.getDate() === now.getDate();
+      };
+
+      let incIQD = 0, incUSD = 0, profIQD = 0, profUSD = 0;
+      operations.filter(op => isToday(op.createdAt)).forEach(op => {
+        if (op.currency === "USD") {
+          incUSD += Number(op.total || 0);
+          profUSD += Number(op.profit || 0);
+        } else {
+          incIQD += Number(op.total || 0);
+          profIQD += Number(op.profit || 0);
+        }
+      });
+
+      document.getElementById("today-income-iqd").textContent = fmt(incIQD, "IQD");
+      document.getElementById("today-income-usd").textContent = fmt(incUSD, "USD");
+      document.getElementById("today-profit-iqd").textContent = fmt(profIQD, "IQD");
+      document.getElementById("today-profit-usd").textContent = fmt(profUSD, "USD");
+
+      const opsBox = document.getElementById("recent-operations");
+      const latest = operations.slice(0, 15);
+      if (!latest.length) {
+        opsBox.innerHTML = `<div class="item-meta">لا توجد عمليات مسجلة بعد.</div>`;
+        return;
+      }
+
+      opsBox.innerHTML = latest.map(op => `
+        <div class="item-row">
+          <div>
+            <div class="item-title">${op.title}</div>
+            <div class="item-meta">${op.type === "repair" ? "صيانة" : "بيع قطعة"}</div>
+          </div>
+          <div style="text-align: left; font-weight: 700;">
+            ${fmt(op.total, op.currency)}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderAll() {
+      renderSelects();
+      renderPartsList();
+      renderSummaryAndOps();
+      updateSalePreview();
+      updateRepairPreview();
+    }
+  </script>
+</body>
+</html>
