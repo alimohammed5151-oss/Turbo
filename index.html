@@ -1,0 +1,1738 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>إدارة الورشة والقطع</title>
+  <!-- مكتبة مسح الباركود و QR عبر الكاميرا -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <!-- مكتبة قراءة النص المطبوع OCR (Tesseract.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-dark: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --border: rgba(148, 163, 184, 0.16);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Naskh Arabic", "Cairo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 84px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      white-space: nowrap;
+    }
+
+    .status-pill.offline {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input, select, button {
+      width: 100%;
+      font-family: inherit;
+      font-size: 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    select:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 700;
+      background: var(--primary);
+      border: none;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--primary-dark);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    button.secondary {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+    }
+
+    button.success {
+      background: var(--success);
+      color: #052e16;
+    }
+
+    button.warning {
+      background: var(--warning);
+      color: #451a03;
+    }
+
+    button.danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    button.small {
+      padding: 7px 10px;
+      font-size: 12px;
+      width: auto;
+    }
+
+    .input-with-btns {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .input-with-btns input {
+      flex: 1;
+    }
+
+    .cam-btn {
+      width: auto;
+      white-space: nowrap;
+      padding: 10px 10px;
+      font-size: 13px;
+      background: var(--card-2);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      color: #93c5fd;
+    }
+
+    .preview-box {
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px dashed rgba(59, 130, 246, 0.45);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .item-row:last-child {
+      border-bottom: none;
+    }
+
+    .item-title {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .item-meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.15);
+      color: #93c5fd;
+    }
+
+    .badge.sale {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+    }
+
+    .badge.repair {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+    }
+
+    .subtabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .subtab-btn {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+      padding: 8px 10px;
+    }
+
+    .subtab-btn.active {
+      background: rgba(59, 130, 246, 0.2);
+      border-color: var(--primary);
+      color: var(--text);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.96);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 6px 4px;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      border-radius: 8px;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+      background: rgba(59, 130, 246, 0.12);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(59, 130, 246, 0.5);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.error {
+      border-color: rgba(239, 68, 68, 0.8);
+      background: #450a0a;
+      color: #fecaca;
+    }
+
+    /* نافذة الكاميرا والخيارات المنبثقة */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.86);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    #barcode-reader {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      margin-bottom: 10px;
+    }
+
+    #ocr-video {
+      width: 100%;
+      max-height: 280px;
+      object-fit: cover;
+      border-radius: 12px;
+      background: #000;
+      margin-bottom: 10px;
+    }
+
+    .ocr-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0;
+    }
+
+    .ocr-chip {
+      width: auto;
+      padding: 6px 10px;
+      font-size: 13px;
+      background: var(--card-2);
+      border: 1px solid var(--primary);
+      color: #e2e8f0;
+      border-radius: 999px;
+      direction: ltr;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast hidden"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span>⚙️ إدارة الورشة</span>
+      <span id="sync-status" class="status-pill">متصل</span>
+    </div>
+    <button id="logout-btn" class="secondary small hidden" onclick="handleLogout()">خروج</button>
+  </header>
+
+  <!-- شاشة تسجيل الدخول -->
+  <main id="auth-screen" class="container">
+    <div class="card">
+      <h2 class="card-title">تسجيل الدخول للورشة</h2>
+      <div class="field">
+        <label>البريد الإلكتروني</label>
+        <input id="login-email" type="email" inputmode="email" placeholder="example@mail.com" autocomplete="email" />
+      </div>
+      <div class="field">
+        <label>كلمة المرور</label>
+        <input id="login-password" type="password" placeholder="••••••••" autocomplete="current-password" />
+      </div>
+      <button id="login-btn" onclick="handleLogin()">دخول</button>
+      <div id="auth-error" class="item-meta" style="color:#fca5a5; margin-top:8px;"></div>
+    </div>
+  </main>
+
+  <!-- التطبيق الرئيسي -->
+  <main id="app-screen" class="container hidden">
+    <!-- تبويب 1: الرئيسية ودخل اليوم -->
+    <section id="tab-home" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>دخل اليوم (المبيعات والصيانة)</span>
+          <span id="today-date-label" class="badge"></span>
+        </div>
+        <div class="grid-2">
+          <div class="stat-box">
+            <div class="stat-label">إجمالي دخل اليوم (IQD)</div>
+            <div id="today-income-iqd" class="stat-value">0 IQD</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">إجمالي دخل اليوم (USD)</div>
+            <div id="today-income-usd" class="stat-value">$0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>ملخص الأرباح التقديرية</span>
+        </div>
+        <div class="grid-2">
+          <div class="stat-box">
+            <div class="stat-label">الأرباح (IQD)</div>
+            <div id="profit-iqd" class="stat-value">0 IQD</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">الأرباح (USD)</div>
+            <div id="profit-usd" class="stat-value">$0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>العمليات الأخيرة (بيع وصيانة)</span>
+          <span id="ops-count-badge" class="badge">0</span>
+        </div>
+        <div id="recent-operations">
+          <div class="item-meta">لا توجد عمليات مسجلة بعد.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- تبويب 2: البيع والصيانة -->
+    <section id="tab-ops" class="tab-panel hidden">
+      <div class="card">
+        <h3 class="card-title">بيع قطعة من المخزون</h3>
+        <div class="grid-2">
+          <div class="field">
+            <label>القسم الرئيسي</label>
+            <select id="sale-section" onchange="onSaleSectionChange()">
+              <option value="">الكل</option>
+              <option value="الجديد">الجديد</option>
+              <option value="المستعمل">المستعمل</option>
+              <option value="طخم">طخم</option>
+              <option value="رنكات">رنكات</option>
+              <option value="بوش">بوش</option>
+              <option value="شفت">شفت</option>
+              <option value="بانكة">بانكة</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>الفرع الداخلي</label>
+            <select id="sale-subsection" onchange="renderSelects(); updateSalePreview();">
+              <option value="">الكل</option>
+              <option value="سوبر">سوبر</option>
+              <option value="لبة">لبة</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>اختر القطعة</label>
+          <select id="sale-part-select" onchange="updateSalePreview()"></select>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>الكمية المباعة</label>
+            <input id="sale-qty" type="number" min="1" step="1" value="1" oninput="updateSalePreview()" />
+          </div>
+          <div class="field">
+            <label>سعر البيع للقطعة</label>
+            <input id="sale-price" type="number" min="0" step="any" placeholder="0" oninput="updateSalePreview()" />
+          </div>
+        </div>
+        <div class="field">
+          <label>العملة</label>
+          <select id="sale-currency" onchange="updateSalePreview()">
+            <option value="IQD">دينار عراقي (IQD)</option>
+            <option value="USD">دولار أمريكي (USD)</option>
+          </select>
+        </div>
+        <div id="sale-preview" class="preview-box">
+          الإجمالي: 0 IQD | سعر الشراء للقطعة: —
+        </div>
+        <button id="sale-submit-btn" class="success" onclick="submitSale()">تأكيد عملية البيع</button>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">تسجيل صيانة (أجور + قطع اختيارية)</h3>
+        <div class="field">
+          <label>وصف الصيانة / نوع العطل أو المركبة</label>
+          <input id="repair-title" type="text" placeholder="مثال: تبديل مضخة + فحص" />
+        </div>
+        <div class="field">
+          <label>قطعة مستخدمة في الصيانة (اختياري)</label>
+          <select id="repair-part-select" onchange="updateRepairPreview()"></select>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>عدد القطع المستخدمة</label>
+            <input id="repair-part-qty" type="number" min="0" step="1" value="0" oninput="updateRepairPreview()" />
+          </div>
+          <div class="field">
+            <label>سعر القطعة للزبون</label>
+            <input id="repair-part-price" type="number" min="0" step="any" value="0" oninput="updateRepairPreview()" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>أجور اليد / العمل</label>
+            <input id="repair-labor" type="number" min="0" step="any" value="0" oninput="updateRepairPreview()" />
+          </div>
+          <div class="field">
+            <label>العملة</label>
+            <select id="repair-currency" onchange="updateRepairPreview()">
+              <option value="IQD">دينار عراقي (IQD)</option>
+              <option value="USD">دولار أمريكي (USD)</option>
+            </select>
+          </div>
+        </div>
+        <div id="repair-preview" class="preview-box">
+          إجمالي الفاتورة: 0 IQD
+        </div>
+        <button id="repair-submit-btn" onclick="submitRepair()">حفظ فاتورة الصيانة</button>
+      </div>
+    </section>
+
+    <!-- تبويب 3: المخزون -->
+    <section id="tab-inventory" class="tab-panel hidden">
+      <div class="card">
+        <h3 class="card-title">إضافة / شراء قطعة للمخزون</h3>
+        <div class="field">
+          <label>اسم القطعة</label>
+          <input id="part-name" type="text" placeholder="مثال: سوبر توربو" />
+        </div>
+        <div class="field">
+          <label>تفاصيل إضافية / P/N (بالكتابة أو الكاميرا)</label>
+          <div class="input-with-btns">
+            <input id="part-details" type="text" placeholder="مثال: P/N 900451451" />
+            <button type="button" class="cam-btn" onclick="openScannerModal('add')" title="مسح باركود أو تصوير نص">📷 مسح P/N</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>القسم الرئيسي</label>
+            <select id="part-section" onchange="syncSubsectionField('part-section', 'part-subsection', false)">
+              <option value="الجديد">الجديد</option>
+              <option value="المستعمل">المستعمل</option>
+              <option value="طخم">طخم</option>
+              <option value="رنكات">رنكات</option>
+              <option value="بوش">بوش</option>
+              <option value="شفت">شفت</option>
+              <option value="بانكة">بانكة</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>الفرع الداخلي (سوبر / لبة)</label>
+            <select id="part-subsection">
+              <option value="سوبر">سوبر</option>
+              <option value="لبة">لبة</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>الكمية</label>
+            <input id="part-qty" type="number" min="1" step="1" value="1" />
+          </div>
+          <div class="field">
+            <label>العملة</label>
+            <select id="part-currency">
+              <option value="IQD">دينار عراقي (IQD)</option>
+              <option value="USD">دولار أمريكي (USD)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>سعر الشراء للقطعة</label>
+            <input id="part-buy" type="number" min="0" step="any" placeholder="0" />
+          </div>
+          <div class="field">
+            <label>سعر البيع المقترح للقطعة</label>
+            <input id="part-sell" type="number" min="0" step="any" placeholder="0" />
+          </div>
+        </div>
+        <button id="add-part-btn" onclick="addOrPurchasePart()">إضافة إلى المخزون</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>قائمة القطع والأسعار (شراء وبيع)</span>
+          <span id="parts-count-badge" class="badge">0</span>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>فلترة حسب القسم</label>
+            <select id="filter-section" onchange="syncSubsectionField('filter-section', 'filter-subsection', true); renderPartsList();">
+              <option value="">كل الأقسام</option>
+              <option value="الجديد">الجديد</option>
+              <option value="المستعمل">المستعمل</option>
+              <option value="طخم">طخم</option>
+              <option value="رنكات">رنكات</option>
+              <option value="بوش">بوش</option>
+              <option value="شفت">شفت</option>
+              <option value="بانكة">بانكة</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>فلترة حسب الفرع</label>
+            <select id="filter-subsection" onchange="renderPartsList()">
+              <option value="">كل الفروع</option>
+              <option value="سوبر">سوبر</option>
+              <option value="لبة">لبة</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <div class="input-with-btns">
+            <input id="part-search" type="search" placeholder="بحث بالاسم أو P/N أو التفاصيل..." oninput="renderPartsList()" />
+            <button type="button" class="cam-btn" onclick="openScannerModal('search')" title="بحث بالكاميرا">📷 بحث P/N</button>
+          </div>
+        </div>
+        <div id="parts-list">
+          <div class="item-meta">لا توجد قطع في المخزون حالياً.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- تبويب 4: السجل اليومي والشهري -->
+    <section id="tab-history" class="tab-panel hidden">
+      <div class="card">
+        <div class="subtabs">
+          <button id="subtab-daily-btn" class="subtab-btn active" onclick="switchHistorySubtab('daily')">السجل اليومي</button>
+          <button id="subtab-monthly-btn" class="subtab-btn" onclick="switchHistorySubtab('monthly')">السجل الشهري</button>
+        </div>
+
+        <div class="field">
+          <label>نوع العمليات المعروضة</label>
+          <select id="history-type-filter" onchange="renderHistoryView()">
+            <option value="sale">عمليات البيع فقط</option>
+            <option value="all">البيع والصيانة معاً</option>
+            <option value="repair">الصيانة فقط</option>
+          </select>
+        </div>
+
+        <!-- السجل اليومي -->
+        <div id="history-daily-panel">
+          <div class="field">
+            <label>اختر اليوم</label>
+            <input id="daily-date-picker" type="date" onchange="renderHistoryView()" />
+          </div>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <div class="stat-box">
+              <div class="stat-label">مبيعات / دخل اليوم (IQD)</div>
+              <div id="daily-total-iqd" class="stat-value">0 IQD</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">مبيعات / دخل اليوم (USD)</div>
+              <div id="daily-total-usd" class="stat-value">$0.00</div>
+            </div>
+          </div>
+          <div class="card-title">
+            <span>تفاصيل عمليات اليوم</span>
+            <span id="daily-ops-badge" class="badge">0</span>
+          </div>
+          <div id="daily-operations-list">
+            <div class="item-meta">لا توجد عمليات في هذا اليوم.</div>
+          </div>
+        </div>
+
+        <!-- السجل الشهري -->
+        <div id="history-monthly-panel" class="hidden">
+          <div class="field">
+            <label>اختر الشهر</label>
+            <input id="monthly-picker" type="month" onchange="renderHistoryView()" />
+          </div>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <div class="stat-box">
+              <div class="stat-label">مبيعات / دخل الشهر (IQD)</div>
+              <div id="monthly-total-iqd" class="stat-value">0 IQD</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">مبيعات / دخل الشهر (USD)</div>
+              <div id="monthly-total-usd" class="stat-value">$0.00</div>
+            </div>
+          </div>
+          <div class="card-title">
+            <span>تفاصيل عمليات الشهر</span>
+            <span id="monthly-ops-badge" class="badge">0</span>
+          </div>
+          <div id="monthly-operations-list">
+            <div class="item-meta">لا توجد عمليات في هذا الشهر.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- نافذة مسح الباركود أو النص المطبوع -->
+  <div id="scanner-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="card-title">
+        <span id="scanner-modal-title">مسح P/N بالكاميرا</span>
+        <button type="button" class="danger small" onclick="closeScannerModal()">إغلاق</button>
+      </div>
+
+      <div class="subtabs">
+        <button type="button" id="mode-barcode-btn" class="subtab-btn active" onclick="switchScannerMode('barcode')">باركود / QR</button>
+        <button type="button" id="mode-ocr-btn" class="subtab-btn" onclick="switchScannerMode('ocr')">تصوير نص مطبوع</button>
+      </div>
+
+      <!-- وضع الباركود -->
+      <div id="barcode-panel">
+        <div id="barcode-reader"></div>
+        <div class="item-meta" style="text-align:center;">وجّه الكاميرا نحو الباركود أو رمز QR للقراءة التلقائية</div>
+      </div>
+
+      <!-- وضع قراءة النص المطبوع OCR -->
+      <div id="ocr-panel" class="hidden">
+        <video id="ocr-video" autoplay playsinline muted></video>
+        <canvas id="ocr-canvas" class="hidden"></canvas>
+        <button type="button" id="ocr-capture-btn" class="warning" onclick="captureAndReadText()">📸 التقاط وقراءة النص المطبوع</button>
+        <div id="ocr-status" class="item-meta" style="margin-top:8px;"></div>
+        <div id="ocr-results-box" class="ocr-chips"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة اختيار الكمية بعد تصوير P/N للإضافة -->
+  <div id="qty-prompt-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="card-title">
+        <span>تم التقاط P/N بنجاح</span>
+        <button type="button" class="secondary small" onclick="closeQtyPromptModal()">إغلاق</button>
+      </div>
+      <div class="preview-box" style="margin-bottom:10px;">
+        الرقم الملتقط: <strong id="captured-pn-label" style="direction:ltr; display:inline-block;"></strong>
+      </div>
+      <div class="item-meta" style="margin-bottom:10px;">هل تريد إضافة قطعة واحدة أم أكثر من قطعة؟</div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <button type="button" class="success" onclick="applyCapturedPnWithQty(1)">قطعة واحدة (1)</button>
+        <button type="button" class="secondary" onclick="focusMultiQtyInput()">أكثر من قطعة...</button>
+      </div>
+      <div id="multi-qty-box" class="field hidden">
+        <label>أدخل عدد القطع المطلوب إضافتها</label>
+        <div class="input-with-btns">
+          <input id="captured-multi-qty" type="number" min="2" step="1" value="2" />
+          <button type="button" style="width:auto;" onclick="confirmMultiQty()">تأكيد العدد</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav id="bottom-nav" class="bottom-nav hidden">
+    <button class="nav-btn active" data-tab="tab-home" onclick="switchTab('tab-home', this)">
+      <span>🏠</span>
+      <span>الرئيسية</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-ops" onclick="switchTab('tab-ops', this)">
+      <span>🧾</span>
+      <span>بيع / صيانة</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-inventory" onclick="switchTab('tab-inventory', this)">
+      <span>📦</span>
+      <span>المخزون</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-history" onclick="switchTab('tab-history', this)">
+      <span>📜</span>
+      <span>السجل</span>
+    </button>
+  </nav>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      addDoc,
+      updateDoc,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD4Pz9rI_CPtO6cryH9W5ggQGjMdJG4aYM",
+      authDomain: "the-two-brothers-996dc.firebaseapp.com",
+      databaseURL: "https://the-two-brothers-996dc-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "the-two-brothers-996dc",
+      storageBucket: "the-two-brothers-996dc.firebasestorage.app",
+      messagingSenderId: "764712618462",
+      appId: "1:764712618462:web:699178bfc9e6982ccdb54f"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        for (const reg of regs) reg.unregister();
+      });
+    }
+
+    let parts = [];
+    let operations = [];
+    let unsubParts = null;
+    let unsubOps = null;
+    let activeHistorySubtab = "daily";
+
+    // متغيرات الكاميرا والمسح
+    let scannerTarget = "add"; // 'add' or 'search'
+    let scannerMode = "barcode"; // 'barcode' or 'ocr'
+    let html5QrInstance = null;
+    let ocrMediaStream = null;
+    let pendingCapturedPn = "";
+
+    const STANDALONE_SECTIONS = ["طخم", "رنكات", "بوش", "شفت", "بانكة"];
+
+    function isStandaloneSection(sec) {
+      return STANDALONE_SECTIONS.includes(sec);
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = isError ? "toast error" : "toast";
+      el.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add("hidden"), 4500);
+    }
+
+    function fmt(amount, currency) {
+      const num = Number(amount) || 0;
+      if (currency === "USD") {
+        return "$" + num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      return Math.round(num).toLocaleString("en-US") + " IQD";
+    }
+
+    function getLocalDateKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function getLocalMonthKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      return `${y}-${m}`;
+    }
+
+    function extractOperationDateKey(op) {
+      if (op && typeof op.dateKey === "string" && /^\d{4}-\d{2}-\d{2}$/.test(op.dateKey)) {
+        return op.dateKey;
+      }
+      if (op && op.createdAt && typeof op.createdAt.toDate === "function") {
+        return getLocalDateKey(op.createdAt.toDate());
+      }
+      if (op && op.timestamp) {
+        const parsed = new Date(op.timestamp);
+        if (!isNaN(parsed.getTime())) return getLocalDateKey(parsed);
+      }
+      return getLocalDateKey(new Date());
+    }
+
+    function formatCategoryLabel(section, subsection) {
+      const sec = section || "الجديد";
+      if (isStandaloneSection(sec)) return sec;
+      return subsection ? `${sec} - ${subsection}` : sec;
+    }
+
+    function formatPartDisplay(part) {
+      if (!part) return "";
+      const cat = formatCategoryLabel(part.section, part.subsection);
+      const det = (part.details || "").trim();
+      return det ? `${part.name} • ${det} [${cat}]` : `${part.name} [${cat}]`;
+    }
+
+    window.syncSubsectionField = function(sectionSelectId, subsectionSelectId, allowAll = false) {
+      const secVal = document.getElementById(sectionSelectId).value;
+      const subEl = document.getElementById(subsectionSelectId);
+      if (isStandaloneSection(secVal)) {
+        subEl.value = "";
+        subEl.disabled = true;
+      } else {
+        subEl.disabled = false;
+        if (!allowAll && !subEl.value) {
+          subEl.value = "سوبر";
+        }
+      }
+    };
+
+    window.onSaleSectionChange = function() {
+      syncSubsectionField("sale-section", "sale-subsection", true);
+      renderSelects();
+      updateSalePreview();
+    };
+
+    window.switchTab = function(tabId, btnEl) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById(tabId).classList.remove("hidden");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      if (tabId === "tab-history") {
+        renderHistoryView();
+      }
+    };
+
+    window.switchHistorySubtab = function(mode) {
+      activeHistorySubtab = mode;
+      document.getElementById("subtab-daily-btn").classList.toggle("active", mode === "daily");
+      document.getElementById("subtab-monthly-btn").classList.toggle("active", mode === "monthly");
+      document.getElementById("history-daily-panel").classList.toggle("hidden", mode !== "daily");
+      document.getElementById("history-monthly-panel").classList.toggle("hidden", mode !== "monthly");
+      renderHistoryView();
+    };
+
+    // --- دوال الكاميرا والباركود و OCR ---
+    async function stopAllCameras() {
+      if (html5QrInstance) {
+        try {
+          if (html5QrInstance.isScanning) {
+            await html5QrInstance.stop();
+          }
+          html5QrInstance.clear();
+        } catch (e) {}
+        html5QrInstance = null;
+      }
+      if (ocrMediaStream) {
+        ocrMediaStream.getTracks().forEach(t => t.stop());
+        ocrMediaStream = null;
+      }
+      const videoEl = document.getElementById("ocr-video");
+      if (videoEl) videoEl.srcObject = null;
+    }
+
+    window.openScannerModal = async function(target) {
+      scannerTarget = target;
+      document.getElementById("scanner-modal-title").textContent =
+        target === "add" ? "تصوير باركود أو P/N للإضافة" : "تصوير باركود أو P/N للبحث";
+      document.getElementById("scanner-modal").classList.remove("hidden");
+      await switchScannerMode("barcode");
+    };
+
+    window.closeScannerModal = async function() {
+      await stopAllCameras();
+      document.getElementById("scanner-modal").classList.add("hidden");
+    };
+
+    window.switchScannerMode = async function(mode) {
+      scannerMode = mode;
+      document.getElementById("mode-barcode-btn").classList.toggle("active", mode === "barcode");
+      document.getElementById("mode-ocr-btn").classList.toggle("active", mode === "ocr");
+      document.getElementById("barcode-panel").classList.toggle("hidden", mode !== "barcode");
+      document.getElementById("ocr-panel").classList.toggle("hidden", mode !== "ocr");
+
+      await stopAllCameras();
+
+      if (mode === "barcode") {
+        startBarcodeScanner();
+      } else {
+        startOcrCamera();
+      }
+    };
+
+    function startBarcodeScanner() {
+      if (typeof Html5Qrcode === "undefined") {
+        showToast("تعذر تحميل مكتبة الباركود، تأكد من الاتصال بالإنترنت", true);
+        return;
+      }
+      html5QrInstance = new Html5Qrcode("barcode-reader");
+      html5QrInstance.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 150 } },
+        async (decodedText) => {
+          const cleanCode = String(decodedText || "").trim();
+          if (!cleanCode) return;
+          await closeScannerModal();
+          handleScannedPnResult(cleanCode);
+        },
+        () => {}
+      ).catch(err => {
+        showToast("تعذر فتح الكاميرا للباركود: " + err, true);
+      });
+    }
+
+    async function startOcrCamera() {
+      document.getElementById("ocr-status").textContent = "وجّه الكاميرا بوضوح نحو رقم P/N المطبوع ثم اضغط التقاط.";
+      document.getElementById("ocr-results-box").innerHTML = "";
+      try {
+        ocrMediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+          audio: false
+        });
+        const videoEl = document.getElementById("ocr-video");
+        videoEl.srcObject = ocrMediaStream;
+      } catch (err) {
+        showToast("تعذر فتح الكاميرا لتصوير النص: " + err.message, true);
+      }
+    }
+
+    window.captureAndReadText = async function() {
+      const videoEl = document.getElementById("ocr-video");
+      const canvasEl = document.getElementById("ocr-canvas");
+      const statusEl = document.getElementById("ocr-status");
+      const resultsBox = document.getElementById("ocr-results-box");
+      const btn = document.getElementById("ocr-capture-btn");
+
+      if (!videoEl.videoWidth) {
+        showToast("انتظر ثانية حتى تعمل الكاميرا بوضوح", true);
+        return;
+      }
+
+      btn.disabled = true;
+      statusEl.textContent = "جاري تحليل الصورة واستخراج الأرقام والرموز...";
+      resultsBox.innerHTML = "";
+
+      canvasEl.width = videoEl.videoWidth;
+      canvasEl.height = videoEl.videoHeight;
+      const ctx = canvasEl.getContext("2d");
+      ctx.drawImage(videoEl, 0, 0, canvasEl.width, canvasEl.height);
+
+      try {
+        if (typeof Tesseract === "undefined") {
+          throw new Error("مكتبة قراءة النصوص غير محمّلة");
+        }
+        const { data: { text } } = await Tesseract.recognize(canvasEl, "eng");
+        const rawText = (text || "").trim();
+        // استخراج الكلمات/الرموز المحتملة كـ P/N (أرقام وحروف إنجليزية وشرطات)
+        const tokens = rawText
+          .split(/[\s\n\r,;:|]+/)
+          .map(t => t.replace(/[^A-Za-z0-9\-_.\/]/g, ""))
+          .filter(t => t.length >= 3);
+
+        const uniqueTokens = [...new Set(tokens)];
+        if (!uniqueTokens.length) {
+          statusEl.textContent = "لم يتم التعرف على نص واضح، قرّب الكاميرا وأعد الالتقاط.";
+        } else {
+          statusEl.textContent = "اضغط على رقم P/N الصحيح لاختياره:";
+          resultsBox.innerHTML = uniqueTokens.map(tok => {
+            return `<button type="button" class="ocr-chip" onclick="selectOcrToken('${tok.replace(/'/g, "\\'")}')">${tok}</button>`;
+          }).join("");
+        }
+      } catch (err) {
+        statusEl.textContent = "فشلت قراءة النص: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    window.selectOcrToken = async function(token) {
+      await closeScannerModal();
+      handleScannedPnResult(token);
+    };
+
+    function handleScannedPnResult(pnValue) {
+      if (scannerTarget === "search") {
+        const searchInput = document.getElementById("part-search");
+        searchInput.value = pnValue;
+        renderPartsList();
+        const matches = parts.filter(p => `${p.name || ""} ${p.details || ""}`.toLowerCase().includes(pnValue.toLowerCase()));
+        if (matches.length) {
+          showToast(`تم العثور على ${matches.length} قطعة مطابقة للرقم ${pnValue}`);
+        } else {
+          showToast(`لا توجد قطعة بالرقم ${pnValue} — يمكنك إضافتها من الأعلى`, true);
+        }
+      } else {
+        // وضع الإضافة: نخيّر المستخدم بين قطعة واحدة أو أكثر
+        pendingCapturedPn = pnValue;
+        document.getElementById("captured-pn-label").textContent = pnValue;
+        document.getElementById("multi-qty-box").classList.add("hidden");
+        document.getElementById("captured-multi-qty").value = "2";
+        document.getElementById("qty-prompt-modal").classList.remove("hidden");
+      }
+    }
+
+    window.closeQtyPromptModal = function() {
+      document.getElementById("qty-prompt-modal").classList.add("hidden");
+    };
+
+    window.focusMultiQtyInput = function() {
+      document.getElementById("multi-qty-box").classList.remove("hidden");
+      document.getElementById("captured-multi-qty").focus();
+    };
+
+    window.confirmMultiQty = function() {
+      const q = Math.max(1, parseInt(document.getElementById("captured-multi-qty").value, 10) || 2);
+      applyCapturedPnWithQty(q);
+    };
+
+    window.applyCapturedPnWithQty = function(qty) {
+      document.getElementById("part-details").value = pendingCapturedPn;
+      document.getElementById("part-qty").value = qty;
+      closeQtyPromptModal();
+      showToast(`تم إدخال P/N (${pendingCapturedPn}) بكمية ${qty} — أكمل اسم القطعة واضغط إضافة`);
+      document.getElementById("part-name").focus();
+    };
+
+    // --- تسجيل الدخول والبيانات ---
+    window.handleLogin = async function() {
+      const email = document.getElementById("login-email").value.trim();
+      const pass = document.getElementById("login-password").value;
+      const errEl = document.getElementById("auth-error");
+      const btn = document.getElementById("login-btn");
+      errEl.textContent = "";
+
+      if (!email || !pass) {
+        errEl.textContent = "يرجى إدخال البريد الإلكتروني وكلمة المرور.";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "جاري الدخول...";
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        errEl.textContent = "فشل تسجيل الدخول: " + (err.message || "تأكد من البيانات");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "دخول";
+      }
+    };
+
+    window.handleLogout = async function() {
+      await signOut(auth);
+    };
+
+    function subscribeData() {
+      if (unsubParts) unsubParts();
+      if (unsubOps) unsubOps();
+
+      unsubParts = onSnapshot(collection(db, "parts"), (snap) => {
+        parts = snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ar"));
+        renderSelects();
+        renderPartsList();
+        updateSalePreview();
+        updateRepairPreview();
+      }, (err) => {
+        showToast("خطأ في قراءة المخزون: " + err.code + " - " + err.message, true);
+      });
+
+      unsubOps = onSnapshot(collection(db, "operations"), (snap) => {
+        operations = snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+        renderSummaryAndOps();
+        renderHistoryView();
+      }, (err) => {
+        showToast("خطأ في قراءة العمليات: " + err.code + " - " + err.message, true);
+      });
+    }
+
+    function renderSelects() {
+      const saleSelect = document.getElementById("sale-part-select");
+      const repairSelect = document.getElementById("repair-part-select");
+      const saleSec = document.getElementById("sale-section").value;
+      const saleSub = document.getElementById("sale-subsection").value;
+      const prevSale = saleSelect.value;
+      const prevRepair = repairSelect.value;
+
+      const availableParts = parts.filter(p => (Number(p.qty) || 0) > 0);
+      const filteredSaleParts = availableParts.filter(p => {
+        const pSec = p.section || "الجديد";
+        const pSub = (p.subsection || "").trim();
+
+        // مطابقة القسم الرئيسي إذا تم اختياره
+        if (saleSec && pSec !== saleSec) return false;
+
+        // عند اختيار فرع داخلي (مثل "لبة" أو "سوبر")، نُظهر حصراً العناصر التي تحمل هذا الفرع الداخلي بدقة
+        // ونستبعد باقي الفروع والأقسام المستقلة التي لا تملك هذا الفرع
+        if (!isStandaloneSection(saleSec) && saleSub) {
+          if (isStandaloneSection(pSec) || pSub !== saleSub) return false;
+        }
+        return true;
+      });
+
+      saleSelect.innerHTML = filteredSaleParts.length
+        ? filteredSaleParts.map(p => {
+            return `<option value="${p.id}">${formatPartDisplay(p)} (متوفر: ${p.qty} | بيع: ${fmt(p.sellPrice, p.currency)})</option>`;
+          }).join("")
+        : `<option value="">لا توجد قطع مطابقة في المخزون</option>`;
+
+      repairSelect.innerHTML = `<option value="">بدون قطعة من المخزون</option>` +
+        availableParts.map(p => {
+          return `<option value="${p.id}">${formatPartDisplay(p)} (متوفر: ${p.qty})</option>`;
+        }).join("");
+
+      if (prevSale && filteredSaleParts.some(p => p.id === prevSale)) saleSelect.value = prevSale;
+      if (prevRepair && availableParts.some(p => p.id === prevRepair)) repairSelect.value = prevRepair;
+    }
+
+    window.updateSalePreview = function() {
+      const partId = document.getElementById("sale-part-select").value;
+      const qty = Math.max(1, Number(document.getElementById("sale-qty").value) || 1);
+      const curr = document.getElementById("sale-currency").value;
+      const part = parts.find(p => p.id === partId);
+
+      let priceInput = document.getElementById("sale-price");
+      if (part && (priceInput.value === "" || priceInput.dataset.autoFilled === "true")) {
+        priceInput.value = Number(part.sellPrice) || 0;
+        priceInput.dataset.autoFilled = "true";
+      }
+
+      const unitPrice = Math.max(0, Number(priceInput.value) || 0);
+      const total = qty * unitPrice;
+      const buyText = part ? fmt(part.buyPrice, part.currency) : "—";
+      const catText = part ? formatCategoryLabel(part.section, part.subsection) : "—";
+      const detText = part && part.details ? ` | P/N: <strong>${part.details}</strong>` : "";
+
+      document.getElementById("sale-preview").innerHTML =
+        `القسم: <strong>${catText}</strong>${detText} | الإجمالي: <strong>${fmt(total, curr)}</strong> | سعر الشراء: <strong>${buyText}</strong>`;
+    };
+
+    document.getElementById("sale-price").addEventListener("input", function() {
+      this.dataset.autoFilled = "false";
+    });
+
+    window.updateRepairPreview = function() {
+      const qty = Math.max(0, Number(document.getElementById("repair-part-qty").value) || 0);
+      const partPrice = Math.max(0, Number(document.getElementById("repair-part-price").value) || 0);
+      const labor = Math.max(0, Number(document.getElementById("repair-labor").value) || 0);
+      const curr = document.getElementById("repair-currency").value;
+      const total = (qty * partPrice) + labor;
+
+      document.getElementById("repair-preview").innerHTML =
+        `إجمالي الفاتورة: <strong>${fmt(total, curr)}</strong>`;
+    };
+
+    window.addOrPurchasePart = async function() {
+      const name = document.getElementById("part-name").value.trim();
+      const details = document.getElementById("part-details").value.trim();
+      const section = document.getElementById("part-section").value;
+      const subsection = isStandaloneSection(section) ? "" : document.getElementById("part-subsection").value;
+      const qty = Math.max(1, parseInt(document.getElementById("part-qty").value, 10) || 1);
+      const currency = document.getElementById("part-currency").value;
+      const buyPrice = Math.max(0, Number(document.getElementById("part-buy").value) || 0);
+      const sellPrice = Math.max(0, Number(document.getElementById("part-sell").value) || 0);
+      const btn = document.getElementById("add-part-btn");
+
+      if (!name) {
+        showToast("يرجى إدخال اسم القطعة", true);
+        return;
+      }
+
+      btn.disabled = true;
+      try {
+        const existing = parts.find(p =>
+          p.name.trim().toLowerCase() === name.toLowerCase() &&
+          (p.details || "").trim().toLowerCase() === details.toLowerCase() &&
+          p.currency === currency &&
+          (p.section || "الجديد") === section &&
+          (p.subsection || "") === subsection
+        );
+        if (existing) {
+          const newQty = (Number(existing.qty) || 0) + qty;
+          await updateDoc(doc(db, "parts", existing.id), {
+            qty: newQty,
+            buyPrice,
+            sellPrice,
+            details,
+            section,
+            subsection,
+            updatedAt: serverTimestamp()
+          });
+          showToast("تم تحديث كمية وأسعار القطعة في قاعدة البيانات");
+        } else {
+          await addDoc(collection(db, "parts"), {
+            name,
+            details,
+            section,
+            subsection,
+            qty,
+            currency,
+            buyPrice,
+            sellPrice,
+            createdAt: serverTimestamp()
+          });
+          showToast("تمت إضافة القطعة وحفظها في قاعدة البيانات");
+        }
+
+        document.getElementById("part-name").value = "";
+        document.getElementById("part-details").value = "";
+        document.getElementById("part-qty").value = "1";
+        document.getElementById("part-buy").value = "";
+        document.getElementById("part-sell").value = "";
+      } catch (err) {
+        showToast("تعذر حفظ القطعة: " + err.code + " - " + err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    window.submitSale = async function() {
+      const partId = document.getElementById("sale-part-select").value;
+      const qty = Math.max(1, parseInt(document.getElementById("sale-qty").value, 10) || 1);
+      const unitPrice = Math.max(0, Number(document.getElementById("sale-price").value) || 0);
+      const currency = document.getElementById("sale-currency").value;
+      const btn = document.getElementById("sale-submit-btn");
+
+      const part = parts.find(p => p.id === partId);
+      if (!part) {
+        showToast("يرجى اختيار قطعة متوفرة للبيع", true);
+        return;
+      }
+      const currentStock = Number(part.qty) || 0;
+      if (qty > currentStock) {
+        showToast(`الكمية المطلوبة (${qty}) أكبر من المتوفر (${currentStock})`, true);
+        return;
+      }
+
+      btn.disabled = true;
+      try {
+        const total = qty * unitPrice;
+        const unitCost = Number(part.buyPrice) || 0;
+        const totalCost = part.currency === currency ? qty * unitCost : 0;
+        const profit = part.currency === currency ? total - totalCost : total;
+        const now = Date.now();
+        const dateObj = new Date(now);
+        const dateKey = getLocalDateKey(dateObj);
+        const monthKey = getLocalMonthKey(dateObj);
+        const section = part.section || "الجديد";
+        const subsection = isStandaloneSection(section) ? "" : (part.subsection || "");
+        const details = (part.details || "").trim();
+
+        await updateDoc(doc(db, "parts", part.id), {
+          qty: currentStock - qty,
+          updatedAt: serverTimestamp()
+        });
+
+        await addDoc(collection(db, "operations"), {
+          type: "sale",
+          title: details ? `${part.name} (${details}) × ${qty}` : `${part.name} × ${qty}`,
+          partId: part.id,
+          partName: part.name,
+          details,
+          section,
+          subsection,
+          qty,
+          unitPrice,
+          total,
+          cost: totalCost,
+          profit,
+          currency,
+          dateKey,
+          monthKey,
+          timestamp: now,
+          createdAt: serverTimestamp()
+        });
+
+        showToast("تم تسجيل عملية البيع وحفظها في السجل اليومي والشهري");
+        document.getElementById("sale-qty").value = "1";
+        document.getElementById("sale-price").value = "";
+        document.getElementById("sale-price").dataset.autoFilled = "true";
+      } catch (err) {
+        showToast("حدث خطأ أثناء تسجيل البيع: " + err.code + " - " + err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    window.submitRepair = async function() {
+      const titleInput = document.getElementById("repair-title").value.trim();
+      const partId = document.getElementById("repair-part-select").value;
+      const partQty = Math.max(0, parseInt(document.getElementById("repair-part-qty").value, 10) || 0);
+      const partPrice = Math.max(0, Number(document.getElementById("repair-part-price").value) || 0);
+      const labor = Math.max(0, Number(document.getElementById("repair-labor").value) || 0);
+      const currency = document.getElementById("repair-currency").value;
+      const btn = document.getElementById("repair-submit-btn");
+
+      const total = (partQty * partPrice) + labor;
+      if (!titleInput && total <= 0) {
+        showToast("يرجى إدخال وصف الصيانة أو مبلغ الفاتورة", true);
+        return;
+      }
+
+      let selectedPart = null;
+      if (partId && partQty > 0) {
+        selectedPart = parts.find(p => p.id === partId);
+        if (!selectedPart) {
+          showToast("القطعة المحددة غير موجودة", true);
+          return;
+        }
+        const currentStock = Number(selectedPart.qty) || 0;
+        if (partQty > currentStock) {
+          showToast(`الكمية المستخدمة (${partQty}) أكبر من المتوفر (${currentStock})`, true);
+          return;
+        }
+      }
+
+      btn.disabled = true;
+      try {
+        let partCost = 0;
+        if (selectedPart && partQty > 0) {
+          const currentStock = Number(selectedPart.qty) || 0;
+          await updateDoc(doc(db, "parts", selectedPart.id), {
+            qty: currentStock - partQty,
+            updatedAt: serverTimestamp()
+          });
+          if (selectedPart.currency === currency) {
+            partCost = partQty * (Number(selectedPart.buyPrice) || 0);
+          }
+        }
+
+        const profit = total - partCost;
+        const now = Date.now();
+        const dateObj = new Date(now);
+        const dateKey = getLocalDateKey(dateObj);
+        const monthKey = getLocalMonthKey(dateObj);
+        const opTitle = titleInput || (selectedPart ? `صيانة: ${selectedPart.name}` : "عمل صيانة");
+        const section = selectedPart ? (selectedPart.section || "") : "";
+        const subsection = selectedPart && !isStandaloneSection(section) ? (selectedPart.subsection || "") : "";
+        const details = selectedPart ? (selectedPart.details || "").trim() : "";
+
+        await addDoc(collection(db, "operations"), {
+          type: "repair",
+          title: opTitle,
+          partId: selectedPart ? selectedPart.id : null,
+          details,
+          section,
+          subsection,
+          qty: partQty,
+          labor,
+          total,
+          cost: partCost,
+          profit,
+          currency,
+          dateKey,
+          monthKey,
+          timestamp: now,
+          createdAt: serverTimestamp()
+        });
+
+        showToast("تم حفظ فاتورة الصيانة في السجل اليومي والشهري");
+        document.getElementById("repair-title").value = "";
+        document.getElementById("repair-part-qty").value = "0";
+        document.getElementById("repair-part-price").value = "0";
+        document.getElementById("repair-labor").value = "0";
+        updateRepairPreview();
+      } catch (err) {
+        showToast("حدث خطأ أثناء حفظ الصيانة: " + err.code + " - " + err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    function renderPartsList() {
+      const q = (document.getElementById("part-search").value || "").trim().toLowerCase();
+      const secFilter = document.getElementById("filter-section").value;
+      const subFilter = document.getElementById("filter-subsection").value;
+      const box = document.getElementById("parts-list");
+
+      const filtered = parts.filter(p => {
+        const pSec = p.section || "الجديد";
+        const pSub = (p.subsection || "").trim();
+        if (secFilter && pSec !== secFilter) return false;
+        if (!isStandaloneSection(secFilter) && subFilter) {
+          if (isStandaloneSection(pSec) || pSub !== subFilter) return false;
+        }
+        if (q) {
+          const hay = `${p.name || ""} ${p.details || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("parts-count-badge").textContent = filtered.length;
+
+      if (!filtered.length) {
+        box.innerHTML = `<div class="item-meta">لا توجد قطع مطابقة.</div>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(p => {
+        const cat = formatCategoryLabel(p.section, p.subsection);
+        const detLine = p.details ? `<div class="item-meta" style="color:#cbd5e1;">تفاصيل / P/N: <strong>${p.details}</strong></div>` : "";
+        return `
+          <div class="item-row">
+            <div>
+              <div class="item-title">${p.name}</div>
+              ${detLine}
+              <div class="item-meta">
+                القسم: <strong>${cat}</strong> • الكمية: <strong>${p.qty}</strong> | شراء: <strong>${fmt(p.buyPrice, p.currency)}</strong> | بيع: <strong>${fmt(p.sellPrice, p.currency)}</strong>
+              </div>
+            </div>
+            <span class="badge">${p.currency}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderSummaryAndOps() {
+      const todayKey = getLocalDateKey(new Date());
+      document.getElementById("today-date-label").textContent = todayKey;
+
+      let todayIQD = 0;
+      let todayUSD = 0;
+      let profitIQD = 0;
+      let profitUSD = 0;
+
+      const sortedOps = [...operations].sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+
+      for (const op of sortedOps) {
+        const curr = op.currency === "USD" ? "USD" : "IQD";
+        const amt = Number(op.total) || 0;
+        const prof = Number(op.profit) || 0;
+        const opDate = extractOperationDateKey(op);
+
+        if (op.type === "sale" || op.type === "repair") {
+          if (opDate === todayKey) {
+            if (curr === "USD") todayUSD += amt;
+            else todayIQD += amt;
+          }
+          if (curr === "USD") profitUSD += prof;
+          else profitIQD += prof;
+        }
+      }
+
+      document.getElementById("today-income-iqd").textContent = fmt(todayIQD, "IQD");
+      document.getElementById("today-income-usd").textContent = fmt(todayUSD, "USD");
+      document.getElementById("profit-iqd").textContent = fmt(profitIQD, "IQD");
+      document.getElementById("profit-usd").textContent = fmt(profitUSD, "USD");
+
+      const salesAndRepairs = sortedOps.filter(op => op.type === "sale" || op.type === "repair");
+      document.getElementById("ops-count-badge").textContent = salesAndRepairs.length;
+
+      const opsBox = document.getElementById("recent-operations");
+      const latest = salesAndRepairs.slice(0, 15);
+      if (!latest.length) {
+        opsBox.innerHTML = `<div class="item-meta">لا توجد عمليات مسجلة بعد.</div>`;
+      } else {
+        opsBox.innerHTML = latest.map(op => {
+          const isRepair = op.type === "repair";
+          const label = isRepair ? "صيانة" : "بيع قطعة";
+          const badgeClass = isRepair ? "repair" : "sale";
+          const dateText = extractOperationDateKey(op);
+          const catText = op.section ? ` • ${formatCategoryLabel(op.section, op.subsection)}` : "";
+          const detText = op.details ? ` • ${op.details}` : "";
+          return `
+            <div class="item-row">
+              <div>
+                <div class="item-title">${op.title || label}</div>
+                <div class="item-meta"><span class="badge ${badgeClass}">${label}</span> • ${dateText}${catText}${detText}</div>
+              </div>
+              <div style="text-align:left; font-weight:700;">
+                ${fmt(op.total, op.currency)}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    function renderOpsList(containerId, list) {
+      const box = document.getElementById(containerId);
+      if (!list.length) {
+        box.innerHTML = `<div class="item-meta">لا توجد عمليات مطابقة لهذه الفترة.</div>`;
+        return;
+      }
+      box.innerHTML = list.map(op => {
+        const isRepair = op.type === "repair";
+        const label = isRepair ? "صيانة" : "بيع قطعة";
+        const badgeClass = isRepair ? "repair" : "sale";
+        const dateText = extractOperationDateKey(op);
+        const catText = op.section ? ` • ${formatCategoryLabel(op.section, op.subsection)}` : "";
+        const detText = op.details ? ` • ${op.details}` : "";
+        return `
+          <div class="item-row">
+            <div>
+              <div class="item-title">${op.title || label}</div>
+              <div class="item-meta"><span class="badge ${badgeClass}">${label}</span> • ${dateText}${catText}${detText}</div>
+            </div>
+            <div style="text-align:left; font-weight:700;">
+              ${fmt(op.total, op.currency)}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.renderHistoryView = function() {
+      const typeFilter = document.getElementById("history-type-filter").value;
+      const selectedDay = document.getElementById("daily-date-picker").value || getLocalDateKey(new Date());
+      const selectedMonth = document.getElementById("monthly-picker").value || getLocalMonthKey(new Date());
+
+      const sortedOps = [...operations]
+        .filter(op => op.type === "sale" || op.type === "repair")
+        .filter(op => typeFilter === "all" ? true : op.type === typeFilter)
+        .sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+
+      const dailyOps = sortedOps.filter(op => extractOperationDateKey(op) === selectedDay);
+      let dailyIQD = 0;
+      let dailyUSD = 0;
+      for (const op of dailyOps) {
+        const amt = Number(op.total) || 0;
+        if (op.currency === "USD") dailyUSD += amt;
+        else dailyIQD += amt;
+      }
+      document.getElementById("daily-total-iqd").textContent = fmt(dailyIQD, "IQD");
+      document.getElementById("daily-total-usd").textContent = fmt(dailyUSD, "USD");
+      document.getElementById("daily-ops-badge").textContent = dailyOps.length;
+      renderOpsList("daily-operations-list", dailyOps);
+
+      const monthlyOps = sortedOps.filter(op => extractOperationDateKey(op).startsWith(selectedMonth));
+      let monthlyIQD = 0;
+      let monthlyUSD = 0;
+      for (const op of monthlyOps) {
+        const amt = Number(op.total) || 0;
+        if (op.currency === "USD") monthlyUSD += amt;
+        else monthlyIQD += amt;
+      }
+      document.getElementById("monthly-total-iqd").textContent = fmt(monthlyIQD, "IQD");
+      document.getElementById("monthly-total-usd").textContent = fmt(monthlyUSD, "USD");
+      document.getElementById("monthly-ops-badge").textContent = monthlyOps.length;
+      renderOpsList("monthly-operations-list", monthlyOps);
+    };
+
+    onAuthStateChanged(auth, (user) => {
+      const authScreen = document.getElementById("auth-screen");
+      const appScreen = document.getElementById("app-screen");
+      const bottomNav = document.getElementById("bottom-nav");
+      const logoutBtn = document.getElementById("logout-btn");
+
+      if (user) {
+        authScreen.classList.add("hidden");
+        appScreen.classList.remove("hidden");
+        bottomNav.classList.remove("hidden");
+        logoutBtn.classList.remove("hidden");
+        subscribeData();
+      } else {
+        authScreen.classList.remove("hidden");
+        appScreen.classList.add("hidden");
+        bottomNav.classList.add("hidden");
+        logoutBtn.classList.add("hidden");
+        if (unsubParts) unsubParts();
+        if (unsubOps) unsubOps();
+      }
+    });
+
+    function updateNetBadge() {
+      const el = document.getElementById("sync-status");
+      if (navigator.onLine) {
+        el.textContent = "متصل";
+        el.classList.remove("offline");
+      } else {
+        el.textContent = "غير متصل";
+        el.classList.add("offline");
+      }
+    }
+    window.addEventListener("online", updateNetBadge);
+    window.addEventListener("offline", updateNetBadge);
+    updateNetBadge();
+
+    const nowObj = new Date();
+    document.getElementById("today-date-label").textContent = getLocalDateKey(nowObj);
+    document.getElementById("daily-date-picker").value = getLocalDateKey(nowObj);
+    document.getElementById("monthly-picker").value = getLocalMonthKey(nowObj);
+    syncSubsectionField("part-section", "part-subsection", false);
+    syncSubsectionField("filter-section", "filter-subsection", true);
+    syncSubsectionField("sale-section", "sale-subsection", true);
+  </script>
+</body>
+</html>
